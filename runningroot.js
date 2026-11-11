@@ -198,7 +198,7 @@ async function run(strategy, { browser: browserName = 'edge' } = {}) {
         await Promise.race([
             completion,
             (async () => {
-                await page.goto('https://chinvito.github.io/misairu/', { waitUntil: 'networkidle' });
+                await page.goto('https://runningroot.com', { waitUntil: 'networkidle' });
                 if (root.perceive().completed) return;
                 await page.bringToFront();
                 await strategy(root);

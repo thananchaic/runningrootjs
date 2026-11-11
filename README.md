@@ -1,6 +1,6 @@
 # Running Root
 
-`runningroot.js` is a module that allows you to easily create a strategy to play the Running Root game.
+`runningroot.js` is a module that allows you to easily create a strategy to play the [Running Root game](https://runningroot.com).
 
 The strategy can be created by an agentic coding tool such as GitHub Copilot.
 
