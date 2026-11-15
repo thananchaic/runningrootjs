@@ -4,13 +4,25 @@
 
 The strategy can be created by an agentic coding tool such as GitHub Copilot.
 
-The strategy can also consist of having AI agents playing the game.
+The strategy can also consist of having AI agents play the game.
 
 The module launches a visible Microsoft Edge (default), Firefox, or Google Chrome window, reads game state and player line of sight from JSON console messages, exposes keyboard actions to your strategy, and saves a video and Playwright trace for each run.
 
 ## Setting it up
 
-Clone this repository.
+Install the module from GitHub in your strategy project:
+
+```powershell
+npm install vitoc/runningroot.js
+```
+
+This is GitHub shorthand for `npm install github:vitoc/runningroot.js`. Then import the API from the installed package:
+
+```javascript
+const { run, createRunningRoot } = require('runningroot.js');
+```
+
+To work on the module itself, clone this repository instead.
 
 You need Microsoft Edge (or Chrome or Firefox) installed in its standard location, internet access to load the game, and a graphical desktop to display the browser.
 
@@ -35,14 +47,14 @@ npx playwright install firefox
 node .\play.js
 ```
 
-The strategy in [play.js](./play.js) runs in Edge by default, searches for chickens, moves toward them, and attempts to catch them. Running `node .\runningroot.js` alone does not start a session: the module only exports helpers.
+The strategy in [play.js](./play.js) runs in Edge by default, searches for chickens, moves toward them, and attempts to catch them. Running `node .\node_modules\runningroot.js\play.js` runs the example strategy. Running `node .\node_modules\runningroot.js\runningroot.js` alone does not start a session: the module only exports helpers.
 
 ## Write a strategy
 
-Create `my-strategy.js` next to `runningroot.js`:
+Create `my-strategy.js` in your project:
 
 ```javascript
-const { run } = require('./runningroot');
+const { run } = require('runningroot.js');
 
 async function strategy(root) {
     const unsubscribe = root.perceive(state => {
@@ -200,7 +212,7 @@ Await each call before starting another to avoid overlapping key ownership. The 
 Attaches the same root API to an existing Playwright page and browser:
 
 ```javascript
-const { createRunningRoot } = require('./runningroot');
+const { createRunningRoot } = require('runningroot.js');
 
 // page and browser belong to your existing Playwright session.
 const root = createRunningRoot(page, browser);
@@ -231,7 +243,7 @@ node .\play.js
 
 ## Recordings and troubleshooting
 
-Each `run` creates `recordings\session-*` beside `runningroot.js` and prints its absolute path with a `[recording]` prefix. A completed cleanup saves video files and `trace.zip` there.
+Each `run` creates `recordings\session-*` in the current working directory and prints its absolute path with a `[recording]` prefix. A completed cleanup saves video files and `trace.zip` there.
 
 Open a saved trace, substituting your actual session directory:
 

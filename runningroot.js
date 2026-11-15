@@ -167,7 +167,7 @@ async function run(strategy, { browser: browserName = 'edge' } = {}) {
     if (!['firefox', 'edge', 'chrome'].includes(browserName)) {
         throw new RangeError('Browser must be firefox, edge, or chrome');
     }
-    const recordingsRoot = path.join(__dirname, 'recordings');
+    const recordingsRoot = path.join(process.cwd(), 'recordings');
     await fs.mkdir(recordingsRoot, { recursive: true });
     const recordingDir = await fs.mkdtemp(path.join(recordingsRoot, 'session-'));
     console.log(`[recording] ${recordingDir}`);

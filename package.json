@@ -1,13 +1,30 @@
 {
-  "name": "rrbot",
+  "name": "runningroot.js",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "description": "A Playwright module for creating strategies to play Running Root",
+  "main": "./runningroot.js",
+  "exports": {
+    ".": "./runningroot.js",
+    "./play": "./play.js"
   },
-  "keywords": [],
-  "author": "",
+  "files": [
+    "runningroot.js",
+    "play.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vitoc/runningroot.js.git"
+  },
+  "keywords": [
+    "runningroot",
+    "playwright",
+    "game-ai"
+  ],
+  "author": "vitoc",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
