@@ -217,7 +217,7 @@ const { createRunningRoot } = require('runningroot.js');
 // page and browser belong to your existing Playwright session.
 const root = createRunningRoot(page, browser);
 try {
-    await page.goto('https://chinvito.github.io/misairu/', {
+    await page.goto('https://runningroot.com/', {
         waitUntil: 'networkidle'
     });
     await root.action('right', 100);
