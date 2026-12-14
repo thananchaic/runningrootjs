@@ -143,6 +143,14 @@ function createRunningRoot(page, browser) {
 
     return {
         perceive,
+        analyzeCanvas: analyze => page.locator('canvas').first().evaluate(analyze),
+        async screenshot() {
+            const image = await page.locator('canvas').first().evaluate(canvas =>
+                new Promise(resolve => requestAnimationFrame(() => {
+                    resolve(canvas.toDataURL('image/png').split(',')[1]);
+                })));
+            return Buffer.from(image, 'base64');
+        },
         action,
         isActive,
         wait: duration => page.waitForTimeout(duration),
@@ -158,9 +166,10 @@ function createRunningRoot(page, browser) {
  * Launch the game and call strategy(root) after navigation. Owns the browser,
  * perception listeners and recordings/session-* video and trace.zip lifecycle,
  * including cleanup on completion or failure. options.browser selects edge
- * (default), firefox, or chrome. Edge and Chrome use installed browser channels.
+ * (default), firefox, or chrome. keepOpen waits for the user to close the game
+ * page after successful completion, without extending the recording.
  */
-async function run(strategy, { browser: browserName = 'edge' } = {}) {
+async function run(strategy, { browser: browserName = 'edge', spawn = false, keepOpen = false } = {}) {
     if (typeof strategy !== 'function') {
         throw new TypeError('Strategy must be a function');
     }
@@ -180,13 +189,20 @@ async function run(strategy, { browser: browserName = 'edge' } = {}) {
 
     let context;
     let tracingStarted = false;
+    let recordingStarted = false;
+    let finished = false;
     let page;
     let root;
     try {
-        context = await browser.newContext({ recordVideo: { dir: recordingDir } });
+        context = await browser.newContext(keepOpen ? {} : { recordVideo: { dir: recordingDir } });
         await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
         tracingStarted = true;
         page = await context.newPage();
+        if (keepOpen) {
+            // Context-level video cannot be stopped while the page remains open.
+            await page.screencast.start({ path: path.join(recordingDir, 'game.webm') });
+            recordingStarted = true;
+        }
         root = createRunningRoot(page, browser);
         const completion = new Promise(resolve => {
             root.perceive(state => {
@@ -194,16 +210,23 @@ async function run(strategy, { browser: browserName = 'edge' } = {}) {
             });
         });
 
-        // Race startup and strategy so completion also shuts down during navigation.
+        // Completion can arrive even during navigation.
         await Promise.race([
             completion,
             (async () => {
                 await page.goto('https://runningroot.com', { waitUntil: 'networkidle' });
                 if (root.perceive().completed) return;
                 await page.bringToFront();
+                if (spawn) {
+                    const canvas = page.locator('canvas').first();
+                    // Enable Spawn is drawn inside the game, not an HTML button.
+                    await canvas.click({ position: { x: 1024, y: 32 } });
+                    await page.mouse.move(800, 500);
+                }
                 await strategy(root);
             })()
         ]);
+        finished = true;
     } catch (error) {
         if (browser.isConnected() && !page?.isClosed()) throw error;
     } finally {
@@ -211,6 +234,11 @@ async function run(strategy, { browser: browserName = 'edge' } = {}) {
         try {
             if (tracingStarted) {
                 await context.tracing.stop({ path: path.join(recordingDir, 'trace.zip') });
+            }
+            if (recordingStarted && !page.isClosed()) await page.screencast.stop();
+            if (keepOpen && finished && browser.isConnected() && !page.isClosed()) {
+                console.log('[session] Finished. Close the game tab to exit.');
+                await page.waitForEvent('close', { timeout: 0 });
             }
         } finally {
             try {

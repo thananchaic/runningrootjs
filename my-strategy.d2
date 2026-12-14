@@ -1,0 +1,141 @@
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    pad: 32
+    title: Running Root | How the bot catches chickens
+    description: "The browser reads each canvas frame. The bot checks its last catch, chooses a chicken or egg, and moves, waits, or catches. Every action leads to another frame until the game ends."
+  }
+}
+
+direction: down
+style.fill: "#F8FAFC"
+
+classes: {
+  stage: {
+    style: {
+      fill: "#142D46"
+      stroke: "#142D46"
+      font-color: "#FFFFFF"
+      font-size: 21
+      border-radius: 14
+      bold: true
+    }
+  }
+  sensor: {
+    width: 290
+    height: 96
+    style: {
+      fill: "#E1F6F1"
+      stroke: "#24917D"
+      font-color: "#104F48"
+      border-radius: 12
+      font-size: 17
+      bold: false
+    }
+  }
+  action: {
+    width: 236
+    height: 108
+    style: {
+      fill: "#E8F0FE"
+      stroke: "#5178BB"
+      font-color: "#173F76"
+      border-radius: 12
+      font-size: 17
+      bold: false
+    }
+  }
+  feedback: {
+    style: {
+      stroke: "#147A70"
+      stroke-dash: 5
+      font-color: "#115C55"
+      bold: true
+    }
+  }
+}
+
+(* -> *)[*].style: {
+  stroke: "#526B83"
+  stroke-width: 2
+  font-size: 16
+  font-color: "#223C56"
+}
+
+start: "Running Root   /   Vision pursuit" {
+  class: stage
+  width: 492
+  style.font-size: 28
+}
+frame: "01   Read the canvas    /    detectFrame()" {
+  class: stage
+}
+start -> frame: "Start now, or wait for N seconds and the opening batch to hatch (--delay N)"
+
+sprites: "Player, eggs and chickens\nGroup matching colors. Classify\n49 x 29 px patches to locate\nchicken bodies." {class: sensor}
+map: "Walkable terrain\nSample grass in 10 px cells.\nMark walls and water as blocked." {class: sensor}
+hud: "Score and health\nRead digits and hearts." {
+  class: sensor
+  width: 204
+  height: 60
+  style.border-radius: 30
+}
+frame -> sprites
+frame -> map
+frame -> hud
+
+check: "02   Verify any pending catch    /    myStrategy()" {
+  class: stage
+}
+sprites -> check
+map -> check
+hud -> check
+
+retry: "Recover after a miss\nWait 135 ms, or 200 ms if hurt.\nPress X again if no chicken\nis closer than 65 px." {
+  class: action
+  width: 258
+  style.fill: "#FDEEEA"
+  style.stroke: "#C56245"
+  style.font-color: "#87331D"
+}
+check -> retry: "Fewer than 7 score pixels changed"
+
+choose: "03   Choose a target\nPrefer chickens over eggs. Rank by distance,\nwith a 55 px bonus for a predicted match." {
+  style: {
+    fill: "#FFF3D5"
+    stroke: "#CA8C27"
+    font-color: "#684409"
+    border-radius: 14
+    font-size: 18
+    bold: true
+  }
+}
+check -> choose: "No attempt, or 7+ score pixels changed"
+
+search: "Search\nProbe from the last bearing\nor toward screen center." {class: action}
+wait: "Wait for hatching\nStay put for 30 ms.\nCheck again." {class: action}
+move: "Move   /   route()\nUse 8-way breadth-first search.\nSkip blocked exits. Follow\nthe first straight stretch." {class: action; width: 252}
+catch: "Catch\nAim at the chicken's body.\nPress X for 45 ms. Save the\nprior score and health." {class: action}
+choose -> search: "No target"
+choose -> wait: "Egg under 78 px"
+choose -> move: "Beyond reach"
+choose -> catch: "Chicken within 40 px"
+
+next: "04   Is the game still active?" {class: stage}
+search -> next
+wait -> next
+move -> next
+catch -> next
+retry -> next
+next -> frame: "Yes: next frame" {class: feedback}
+end: "Level complete\nStop recording and leave the game open." {
+  style: {
+    border-radius: 28
+    font-size: 18
+    fill: "#E1F6F1"
+    stroke: "#24917D"
+    font-color: "#104F48"
+    bold: true
+  }
+}
+next -> end

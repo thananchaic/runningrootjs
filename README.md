@@ -49,6 +49,26 @@ node .\play.js
 
 The strategy in [play.js](./play.js) runs in Edge by default, searches for chickens, moves toward them, and attempts to catch them. Running `node .\node_modules\runningroot.js\play.js` runs the example strategy. Running `node .\node_modules\runningroot.js\runningroot.js` alone does not start a session: the module only exports helpers.
 
+Run `node my-strategy.js` for immediate local vision-based pursuit. Use `node my-strategy.js --delay 5` to wait at least 5 seconds and until the detected opening batch has hatched. The number is in seconds and can be fractional, e.g. `--delay 2.5`. A bare `--delay` waits 3 seconds; `--delay 0` disables the wait. Later spawns do not restart this delay.
+
+After a successful run, `my-strategy.js` stops recording and leaves the game visible. Close the game tab or window to exit the command. Benchmark trials still close automatically.
+
+`root.analyzeCanvas()` processes rendered pixels inside the browser, without resizing the window or encoding a PNG per move. The classifier compares candidate patches with labeled examples, including front and side views. The strategy checks the score display before retrying a catch.
+
+The strategy plans a route through visible grass around buildings and water. It prefers the current target across frames, briefly waits through occlusion and avoids retrying blocked directions or stepping back and forth. It waits away from eggs, aims at the chicken's body before catching and allows extra recovery after losing health. Only the session lifecycle and benchmark use console events, not steering. The detector is calibrated for the default 1280x720 canvas and current sprite palette; zoom, occlusion or artwork changes can affect recognition.
+
+[View the strategy diagram](./my-strategy.svg) or edit [the D2 source](./my-strategy.d2). Regenerate it with `d2 my-strategy.d2 my-strategy.svg`.
+
+### Compare catch times
+
+Run `node benchmark.js vision` to measure the default strategy with a 10-second gameplay limit. Use `intercept` for line-of-sight pursuit or `baseline` for the obstacle-penalty strategy. All three use directional probes instead of square patrols when targets disappear.
+
+Run `node benchmark.js --spawn vision vision vision` to turn on **Enable Spawn** before each of three trials. In this mode, additional chickens can hatch during play. The completion time measures the level, not necessarily the second catch. A timeout does not mean that no chickens were caught.
+
+Use `node benchmark.js --spawn --delay 5 vision` to include the optional opening wait in the 10-second gameplay limit. `--delay` applies only to `vision`.
+
+Run `node benchmark.js baseline intercept baseline intercept` to compare against the unchanged strategy. Supply 1 to 25 names in execution order. Each trial opens a fresh Edge session and limits strategy gameplay to 10 seconds, excluding browser startup and recording cleanup. The benchmark reports milliseconds from strategy start to level completion or both confirmed catches. `firstMs` stays null if the game never reports individual catches. Timeouts and incomplete games count against success rate; only successful games contribute to the median. A null median means no successes.
+
 ## Write a strategy
 
 Create `my-strategy.js` in your project:
@@ -84,7 +104,7 @@ Run it with:
 node .\my-strategy.js
 ```
 
-Always await actions and waits. A strategy that returns immediately ends the session; returning does not leave the browser open.
+Always await actions and waits. By default the browser closes when a strategy returns. Pass `{ keepOpen: true }` to `run` to wait for manual closure after the strategy returns or the level completes.
 
 ## API
 
@@ -114,7 +134,7 @@ The session ends when:
 
 Completion can end the session even during navigation or while the strategy is still running. This does not cancel the strategy's JavaScript execution, so use `root.isActive()` to guard loops and avoid scheduling more work after completion.
 
-The helper removes its listeners, saves the trace, closes the context to flush videos, and closes the browser. Startup or strategy errors normally reject the promise; errors observed after the browser disconnects or the page closes are suppressed by the run handler. Cleanup errors can still reject the promise.
+The helper removes its listeners and saves the trace. With `keepOpen`, the video is finalized before waiting for the game tab to close. Otherwise the helper closes the context to flush videos and closes the browser immediately. Startup or strategy errors skip the wait and normally reject the promise; errors observed after the browser disconnects or the page closes are suppressed by the run handler. Cleanup errors can still reject the promise.
 
 ### `root.perceive()`
 
